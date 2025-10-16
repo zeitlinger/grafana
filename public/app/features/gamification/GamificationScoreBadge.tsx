@@ -1,7 +1,8 @@
 import { css } from '@emotion/css';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { GrafanaTheme2 } from '@grafana/data';
+import { t } from '@grafana/i18n';
 import { Badge, Icon, Stack, Tooltip, useStyles2 } from '@grafana/ui';
 import { getBackendSrv } from 'app/core/services/backend_srv';
 
@@ -36,7 +37,7 @@ export const GamificationScoreBadge = () => {
   }
 
   return (
-    <Tooltip content="Your gamification score - click to learn how to earn more points">
+    <Tooltip content={t('gamification.score-badge.tooltip', 'Your gamification score - click to learn how to earn more points')}>
       <a href="/profile/gamification" className={styles.container}>
         <Stack gap={1} alignItems="center">
           <Icon name="star" size="lg" className={styles.icon} />

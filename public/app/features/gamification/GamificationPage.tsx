@@ -1,5 +1,5 @@
 import { css } from '@emotion/css';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { GrafanaTheme2, NavModelItem } from '@grafana/data';
 import { Alert, Card, Icon, LoadingPlaceholder, Stack, Text, useStyles2 } from '@grafana/ui';
@@ -89,9 +89,9 @@ export const GamificationPage = () => {
             <Stack direction="column" alignItems="center" gap={2}>
               <div className={styles.scoreContainer}>
                 <Icon name="star" size="xxxl" className={styles.starIcon} />
-                <Text variant="h1" className={styles.scoreText}>
-                  {points}
-                </Text>
+                <div className={styles.scoreText}>
+                  <Text variant="h1">{points}</Text>
+                </div>
               </div>
               <Text color="secondary">Keep exploring Grafana to earn more points!</Text>
             </Stack>
@@ -99,12 +99,12 @@ export const GamificationPage = () => {
         </Card>
 
         <div className={styles.hintsSection}>
-          <Text variant="h4" className={styles.sectionTitle}>
-            How to Increase Your Score
-          </Text>
-          <Text color="secondary" className={styles.sectionSubtitle}>
-            Complete these activities to earn points and level up your Grafana skills
-          </Text>
+          <div className={styles.sectionTitle}>
+            <Text variant="h4">How to Increase Your Score</Text>
+          </div>
+          <div className={styles.sectionSubtitle}>
+            <Text color="secondary">Complete these activities to earn points and level up your Grafana skills</Text>
+          </div>
 
           <Stack direction="column" gap={2}>
             {EVENT_HINTS.map((hint) => (
