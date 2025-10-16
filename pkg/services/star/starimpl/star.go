@@ -39,27 +39,37 @@ func (s *Service) Add(ctx context.Context, cmd *star.StarDashboardCommand) error
 		return err
 	}
 
-	// Check if this is the user's first star/bookmark
+	// Check if we should award gamification points before inserting
+	var shouldAwardGamification bool
 	if s.gamificationService != nil {
 		hasReceived, err := s.gamificationService.HasReceivedEventPoints(ctx, cmd.UserID, cmd.OrgID, gamification.EventTypeFirstBookmark)
 		if err != nil {
 			s.logger.Warn("Failed to check gamification points", "error", err)
 		} else if !hasReceived {
-			// Award points for first bookmark
-			awardCmd := &gamification.AwardPointsCommand{
-				UserID:    cmd.UserID,
-				OrgID:     cmd.OrgID,
-				EventType: gamification.EventTypeFirstBookmark,
-			}
-			if err := s.gamificationService.AwardPoints(ctx, awardCmd); err != nil {
-				s.logger.Warn("Failed to award gamification points", "error", err)
-			} else {
-				s.logger.Info("Awarded points for first bookmark", "userId", cmd.UserID, "points", gamification.PointsFirstBookmark)
-			}
+			shouldAwardGamification = true
 		}
 	}
 
-	return s.store.Insert(ctx, cmd)
+	// Insert the star
+	if err := s.store.Insert(ctx, cmd); err != nil {
+		return err
+	}
+
+	// Award gamification points AFTER transaction completes to avoid database locking
+	if shouldAwardGamification {
+		awardCmd := &gamification.AwardPointsCommand{
+			UserID:    cmd.UserID,
+			OrgID:     cmd.OrgID,
+			EventType: gamification.EventTypeFirstBookmark,
+		}
+		if err := s.gamificationService.AwardPoints(ctx, awardCmd); err != nil {
+			s.logger.Warn("Failed to award gamification points", "error", err)
+		} else {
+			s.logger.Info("Awarded points for first bookmark", "userId", cmd.UserID, "points", gamification.PointsFirstBookmark)
+		}
+	}
+
+	return nil
 }
 
 func (s *Service) Delete(ctx context.Context, cmd *star.UnstarDashboardCommand) error {

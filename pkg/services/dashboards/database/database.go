@@ -336,16 +336,46 @@ func (d *dashboardStore) SaveDashboard(ctx context.Context, cmd dashboards.SaveD
 
 	var result *dashboards.Dashboard
 	var err error
+	var shouldAwardGamification bool
+	var isNewDashboard bool
+
 	err = d.store.WithTransactionalDbSession(ctx, func(sess *db.Session) error {
+		isNewDashboard = cmd.GetDashboardModel().ID == 0
 		result, err = d.saveDashboard(ctx, sess, &cmd, d.emitEntityEvent())
 		if err != nil {
 			return err
 		}
+
+		// Check if we should award gamification points after transaction completes
+		if isNewDashboard && !result.IsFolder && d.gamificationService != nil && result.UpdatedBy > 0 {
+			hasReceived, checkErr := d.gamificationService.HasReceivedEventPoints(ctx, result.UpdatedBy, result.OrgID, gamification.EventTypeCreateDashboard)
+			if checkErr != nil {
+				d.log.Warn("Failed to check gamification points", "error", checkErr)
+			} else if !hasReceived {
+				shouldAwardGamification = true
+			}
+		}
+
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
+
+	// Award gamification points AFTER transaction completes to avoid database locking
+	if shouldAwardGamification {
+		awardCmd := &gamification.AwardPointsCommand{
+			UserID:    result.UpdatedBy,
+			OrgID:     result.OrgID,
+			EventType: gamification.EventTypeCreateDashboard,
+		}
+		if awardErr := d.gamificationService.AwardPoints(ctx, awardCmd); awardErr != nil {
+			d.log.Warn("Failed to award gamification points", "error", awardErr)
+		} else {
+			d.log.Info("Awarded points for creating first dashboard", "userId", result.UpdatedBy, "points", gamification.PointsCreateDashboard)
+		}
+	}
+
 	return result, err
 }
 
@@ -452,27 +482,6 @@ func (d *dashboardStore) saveDashboard(ctx context.Context, sess *db.Session, cm
 		dash.Updated = time.Now()
 		metrics.MApiDashboardInsert.Inc()
 		affectedRows, err = sess.Nullable("folder_uid").Insert(dash)
-
-		// Award gamification points for creating a dashboard (not folders)
-		if err == nil && !dash.IsFolder && d.gamificationService != nil && dash.UpdatedBy > 0 {
-			// Check if this is the user's first dashboard creation
-			hasReceived, checkErr := d.gamificationService.HasReceivedEventPoints(ctx, dash.UpdatedBy, dash.OrgID, gamification.EventTypeCreateDashboard)
-			if checkErr != nil {
-				d.log.Warn("Failed to check gamification points", "error", checkErr)
-			} else if !hasReceived {
-				// Award points for creating first dashboard
-				awardCmd := &gamification.AwardPointsCommand{
-					UserID:    dash.UpdatedBy,
-					OrgID:     dash.OrgID,
-					EventType: gamification.EventTypeCreateDashboard,
-				}
-				if awardErr := d.gamificationService.AwardPoints(ctx, awardCmd); awardErr != nil {
-					d.log.Warn("Failed to award gamification points", "error", awardErr)
-				} else {
-					d.log.Info("Awarded points for creating first dashboard", "userId", dash.UpdatedBy, "points", gamification.PointsCreateDashboard)
-				}
-			}
-		}
 	} else {
 		dash.SetVersion(dash.Version + 1)
 
