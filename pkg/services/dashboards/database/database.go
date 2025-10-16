@@ -19,6 +19,7 @@ import (
 	dashver "github.com/grafana/grafana/pkg/services/dashboardversion"
 	"github.com/grafana/grafana/pkg/services/featuremgmt"
 	"github.com/grafana/grafana/pkg/services/folder"
+	"github.com/grafana/grafana/pkg/services/gamification"
 	"github.com/grafana/grafana/pkg/services/libraryelements/model"
 	"github.com/grafana/grafana/pkg/services/quota"
 	"github.com/grafana/grafana/pkg/services/sqlstore"
@@ -34,11 +35,12 @@ import (
 var tracer = otel.Tracer("github.com/grafana/grafana/pkg/services/dashboard/database")
 
 type dashboardStore struct {
-	store      db.DB
-	cfg        *setting.Cfg
-	log        log.Logger
-	features   featuremgmt.FeatureToggles
-	tagService tag.Service
+	store               db.DB
+	cfg                 *setting.Cfg
+	log                 log.Logger
+	features            featuremgmt.FeatureToggles
+	tagService          tag.Service
+	gamificationService gamification.Service
 }
 
 // SQL bean helper to save tags
@@ -53,8 +55,15 @@ type dashboardTag struct {
 // DashboardStore implements the Store interface
 var _ dashboards.Store = (*dashboardStore)(nil)
 
-func ProvideDashboardStore(sqlStore db.DB, cfg *setting.Cfg, features featuremgmt.FeatureToggles, tagService tag.Service) (dashboards.Store, error) {
-	s := &dashboardStore{store: sqlStore, cfg: cfg, log: log.New("dashboard-store"), features: features, tagService: tagService}
+func ProvideDashboardStore(sqlStore db.DB, cfg *setting.Cfg, features featuremgmt.FeatureToggles, tagService tag.Service, gamificationService gamification.Service) (dashboards.Store, error) {
+	s := &dashboardStore{
+		store:               sqlStore,
+		cfg:                 cfg,
+		log:                 log.New("dashboard-store"),
+		features:            features,
+		tagService:          tagService,
+		gamificationService: gamificationService,
+	}
 
 	// fill out dashboard_uid and org_id for dashboard_tags
 	// need to run this at startup in case any downgrade happened after the initial migration
@@ -443,6 +452,27 @@ func (d *dashboardStore) saveDashboard(ctx context.Context, sess *db.Session, cm
 		dash.Updated = time.Now()
 		metrics.MApiDashboardInsert.Inc()
 		affectedRows, err = sess.Nullable("folder_uid").Insert(dash)
+
+		// Award gamification points for creating a dashboard (not folders)
+		if err == nil && !dash.IsFolder && d.gamificationService != nil && dash.UpdatedBy > 0 {
+			// Check if this is the user's first dashboard creation
+			hasReceived, checkErr := d.gamificationService.HasReceivedEventPoints(ctx, dash.UpdatedBy, dash.OrgID, gamification.EventTypeCreateDashboard)
+			if checkErr != nil {
+				d.log.Warn("Failed to check gamification points", "error", checkErr)
+			} else if !hasReceived {
+				// Award points for creating first dashboard
+				awardCmd := &gamification.AwardPointsCommand{
+					UserID:    dash.UpdatedBy,
+					OrgID:     dash.OrgID,
+					EventType: gamification.EventTypeCreateDashboard,
+				}
+				if awardErr := d.gamificationService.AwardPoints(ctx, awardCmd); awardErr != nil {
+					d.log.Warn("Failed to award gamification points", "error", awardErr)
+				} else {
+					d.log.Info("Awarded points for creating first dashboard", "userId", dash.UpdatedBy, "points", gamification.PointsCreateDashboard)
+				}
+			}
+		}
 	} else {
 		dash.SetVersion(dash.Version + 1)
 

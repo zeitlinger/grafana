@@ -425,7 +425,8 @@ func Initialize(ctx context.Context, cfg *setting.Cfg, opts Options, apiOpts api
 	}
 	folderStoreImpl := folderimpl.ProvideStore(sqlStore)
 	tagimplService := tagimpl.ProvideService(sqlStore)
-	dashboardsStore, err := database2.ProvideDashboardStore(sqlStore, cfg, featureToggles, tagimplService)
+	gamificationService := gamificationimpl.ProvideService(sqlStore)
+	dashboardsStore, err := database2.ProvideDashboardStore(sqlStore, cfg, featureToggles, tagimplService, gamificationService)
 	if err != nil {
 		return nil, err
 	}
@@ -558,7 +559,6 @@ func Initialize(ctx context.Context, cfg *setting.Cfg, opts Options, apiOpts api
 		return nil, err
 	}
 	k8sHandlerWithFallback := client.ProvideK8sClientWithFallback(cfg, eventualRestConfigProvider, dashboardsStore, userService, resourceClient, featureToggles, dualwriteService, sortService, registerer)
-	gamificationService := gamificationimpl.ProvideService(sqlStore)
 	dashboardServiceImpl, err := service7.ProvideDashboardServiceImpl(cfg, dashboardsStore, featureToggles, folderPermissionsService, accessControl, acimplService, folderimplService, registerer, quotaService, orgService, publicDashboardServiceWrapperImpl, dualwriteService, serverLockService, kvStore, k8sHandlerWithFallback, gamificationService)
 	if err != nil {
 		return nil, err
@@ -1029,7 +1029,8 @@ func InitializeForTest(ctx context.Context, t sqlutil.ITestDB, testingT interfac
 	}
 	folderStoreImpl := folderimpl.ProvideStore(sqlStore)
 	tagimplService := tagimpl.ProvideService(sqlStore)
-	dashboardsStore, err := database2.ProvideDashboardStore(sqlStore, cfg, featureToggles, tagimplService)
+	gamificationService := gamificationimpl.ProvideService(sqlStore)
+	dashboardsStore, err := database2.ProvideDashboardStore(sqlStore, cfg, featureToggles, tagimplService, gamificationService)
 	if err != nil {
 		return nil, err
 	}
@@ -1162,7 +1163,6 @@ func InitializeForTest(ctx context.Context, t sqlutil.ITestDB, testingT interfac
 		return nil, err
 	}
 	k8sHandlerWithFallback := client.ProvideK8sClientWithFallback(cfg, eventualRestConfigProvider, dashboardsStore, userService, resourceClient, featureToggles, dualwriteService, sortService, registerer)
-	gamificationService := gamificationimpl.ProvideService(sqlStore)
 	dashboardServiceImpl, err := service7.ProvideDashboardServiceImpl(cfg, dashboardsStore, featureToggles, folderPermissionsService, accessControl, acimplService, folderimplService, registerer, quotaService, orgService, publicDashboardServiceWrapperImpl, dualwriteService, serverLockService, kvStore, k8sHandlerWithFallback, gamificationService)
 	if err != nil {
 		return nil, err
