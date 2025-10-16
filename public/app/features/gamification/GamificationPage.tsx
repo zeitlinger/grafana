@@ -38,7 +38,7 @@ const EVENT_HINTS: EventHint[] = [
   },
 ];
 
-export const GamificationPage = () => {
+const GamificationPage = () => {
   const [points, setPoints] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -200,3 +200,5 @@ const getStyles = (theme: GrafanaTheme2) => ({
     marginTop: theme.spacing(4),
   }),
 });
+
+export default GamificationPage;
