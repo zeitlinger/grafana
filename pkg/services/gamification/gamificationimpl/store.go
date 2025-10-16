@@ -41,10 +41,10 @@ func (s *sqlStore) GetUserPoints(ctx context.Context, query *gamification.GetUse
 }
 
 func (s *sqlStore) AwardPoints(ctx context.Context, cmd *gamification.AwardPointsCommand) error {
-	return s.db.InTransaction(ctx, func(ctx context.Context) error {
+	return s.db.WithTransactionalDbSession(ctx, func(sess *db.Session) error {
 		// Check if event already exists
 		var existingEvent gamification.PointsEvent
-		has, err := s.db.GetEngine(ctx).Where(
+		has, err := sess.Where(
 			"user_id = ? AND org_id = ? AND event_type = ?",
 			cmd.UserID, cmd.OrgID, cmd.EventType,
 		).Get(&existingEvent)
@@ -66,13 +66,13 @@ func (s *sqlStore) AwardPoints(ctx context.Context, cmd *gamification.AwardPoint
 			Created:   time.Now(),
 		}
 
-		if _, err := s.db.GetEngine(ctx).Insert(&event); err != nil {
+		if _, err := sess.Insert(&event); err != nil {
 			return err
 		}
 
 		// Update or create user points
 		var userPoints gamification.UserPoints
-		has, err = s.db.GetEngine(ctx).Where(
+		has, err = sess.Where(
 			"user_id = ? AND org_id = ?",
 			cmd.UserID, cmd.OrgID,
 		).Get(&userPoints)
@@ -85,7 +85,7 @@ func (s *sqlStore) AwardPoints(ctx context.Context, cmd *gamification.AwardPoint
 			// Update existing points
 			userPoints.Points += cmd.Points
 			userPoints.Updated = now
-			_, err = s.db.GetEngine(ctx).ID(userPoints.ID).Update(&userPoints)
+			_, err = sess.ID(userPoints.ID).Update(&userPoints)
 			return err
 		} else {
 			// Create new user points record
@@ -96,7 +96,7 @@ func (s *sqlStore) AwardPoints(ctx context.Context, cmd *gamification.AwardPoint
 				Created: now,
 				Updated: now,
 			}
-			_, err = s.db.GetEngine(ctx).Insert(&userPoints)
+			_, err = sess.Insert(&userPoints)
 			return err
 		}
 	})
