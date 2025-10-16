@@ -242,9 +242,21 @@ const getStyles = (theme: GrafanaTheme2) => ({
     justifyContent: 'center',
     padding: theme.spacing(4),
   }),
+  iconWrapperStatic: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: theme.spacing(2),
+  }),
+  iconWrapper: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: theme.spacing(2),
+    animation: `${rotate} 1s ease-in-out`,
+  }),
   starIcon: css({
     color: theme.colors.warning.main,
-    marginRight: theme.spacing(2),
   }),
   starRotate: css({
     animation: `${rotate} 1s ease-in-out !important`,

@@ -76,11 +76,13 @@ export const GamificationScoreBadge = () => {
     <Tooltip content={t('gamification.score-badge.tooltip', 'Your gamification score - click to learn how to earn more points')}>
       <a href="/profile/gamification" className={styles.container}>
         <Stack gap={1} alignItems="center">
-          <Icon
-            name={isStarFilled ? 'favorite' : 'star'}
-            size="lg"
-            className={`${styles.icon} ${showAnimation ? styles.starRotate : ''}`}
-          />
+          <div className={showAnimation ? styles.iconWrapper : styles.iconWrapperStatic}>
+            <Icon
+              name={isStarFilled ? 'favorite' : 'star'}
+              size="lg"
+              className={`${styles.icon} ${showAnimation ? styles.starRotate : ''}`}
+            />
+          </div>
           <Badge text={points.toString()} color="blue" className={`${styles.badge} ${showAnimation ? styles.badgePulse : ''}`} />
           {showAnimation && pointsDelta > 0 && (
             <div className={styles.pointsPopup}>+{pointsDelta}</div>
@@ -139,11 +141,24 @@ const getStyles = (theme: GrafanaTheme2) => ({
       backgroundColor: theme.colors.action.hover,
     },
   }),
+  iconWrapperStatic: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }),
+  iconWrapper: css({
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    animation: `${rotate} 1s ease-in-out`,
+  }),
   icon: css({
     color: theme.colors.warning.main,
   }),
   starRotate: css({
-    animation: `${rotate} 1s ease-in-out !important`,
+    display: 'inline-flex',
+    animation: `${rotate} 1s ease-in-out`,
+    transformOrigin: 'center center',
   }),
   badge: css({
     fontSize: theme.typography.bodySmall.fontSize,
