@@ -149,4 +149,6 @@ func (oss *OSSMigrations) AddMigration(mg *Migrator) {
 	ualert.AddAlertRuleKeepFiringFor(mg)
 
 	ualert.AddAlertRuleMissingSeriesEvalsToResolve(mg)
+
+	addGamificationMigrations(mg)
 }
