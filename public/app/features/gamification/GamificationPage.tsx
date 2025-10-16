@@ -1,5 +1,5 @@
-import { css } from '@emotion/css';
-import { useEffect, useState } from 'react';
+import { css, keyframes } from '@emotion/css';
+import { useEffect, useState, useRef } from 'react';
 
 import { GrafanaTheme2, NavModelItem } from '@grafana/data';
 import { Alert, Card, Icon, LoadingPlaceholder, Stack, Text, useStyles2 } from '@grafana/ui';
@@ -38,10 +38,16 @@ const EVENT_HINTS: EventHint[] = [
   },
 ];
 
+// Polling interval in milliseconds (check every 5 seconds)
+const POLLING_INTERVAL = 5000;
+
 const GamificationPage = () => {
   const [points, setPoints] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showAnimation, setShowAnimation] = useState(false);
+  const [pointsDelta, setPointsDelta] = useState<number>(0);
+  const previousPointsRef = useRef<number>(0);
   const styles = useStyles2(getStyles);
 
   const pageNav: NavModelItem = {
@@ -50,20 +56,43 @@ const GamificationPage = () => {
     icon: 'star',
   };
 
-  useEffect(() => {
-    const fetchPoints = async () => {
-      try {
-        const response = await getBackendSrv().get<GamificationPoints>('/api/user/gamification/points');
-        setPoints(response.points);
-      } catch (err) {
-        setError('Failed to load gamification data');
-        console.error('Failed to fetch gamification points:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchPoints = async () => {
+    try {
+      const response = await getBackendSrv().get<GamificationPoints>('/api/user/gamification/points');
+      const newPoints = response.points;
 
+      // Check if points increased
+      if (!loading && newPoints > previousPointsRef.current) {
+        const delta = newPoints - previousPointsRef.current;
+        setPointsDelta(delta);
+        setShowAnimation(true);
+
+        // Reset animation after it completes
+        setTimeout(() => {
+          setShowAnimation(false);
+          setPointsDelta(0);
+        }, 3000);
+      }
+
+      previousPointsRef.current = newPoints;
+      setPoints(newPoints);
+    } catch (err) {
+      setError('Failed to load gamification data');
+      console.error('Failed to fetch gamification points:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // Initial fetch
     fetchPoints();
+
+    // Set up polling for real-time updates
+    const intervalId = setInterval(fetchPoints, POLLING_INTERVAL);
+
+    // Cleanup on unmount
+    return () => clearInterval(intervalId);
   }, []);
 
   if (loading) {
@@ -88,10 +117,13 @@ const GamificationPage = () => {
           <Card.Description>
             <Stack direction="column" alignItems="center" gap={2}>
               <div className={styles.scoreContainer}>
-                <Icon name="star" size="xxxl" className={styles.starIcon} />
-                <div className={styles.scoreText}>
+                <Icon name="star" size="xxxl" className={`${styles.starIcon} ${showAnimation ? styles.starPulse : ''}`} />
+                <div className={`${styles.scoreText} ${showAnimation ? styles.scorePulse : ''}`}>
                   <Text variant="h1">{points}</Text>
                 </div>
+                {showAnimation && pointsDelta > 0 && (
+                  <div className={styles.pointsPopup}>+{pointsDelta} Points!</div>
+                )}
               </div>
               <Text color="secondary">Keep exploring Grafana to earn more points!</Text>
             </Stack>
@@ -143,6 +175,33 @@ const GamificationPage = () => {
   );
 };
 
+const pulse = keyframes`
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+`;
+
+const fadeInScale = keyframes`
+  0% {
+    opacity: 0;
+    transform: scale(0.5) translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) translateY(-30px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1) translateY(-60px);
+  }
+`;
+
 const getStyles = (theme: GrafanaTheme2) => ({
   container: css({
     maxWidth: '900px',
@@ -163,11 +222,33 @@ const getStyles = (theme: GrafanaTheme2) => ({
   starIcon: css({
     color: theme.colors.warning.main,
     marginRight: theme.spacing(2),
+    transition: 'transform 0.3s ease',
+  }),
+  starPulse: css({
+    animation: `${pulse} 0.8s ease-in-out`,
   }),
   scoreText: css({
     fontSize: '4rem',
     fontWeight: theme.typography.fontWeightBold,
     color: theme.colors.text.primary,
+    transition: 'transform 0.3s ease',
+  }),
+  scorePulse: css({
+    animation: `${pulse} 0.8s ease-in-out`,
+  }),
+  pointsPopup: css({
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    fontSize: theme.typography.h3.fontSize,
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.success.main,
+    animation: `${fadeInScale} 3s ease-out forwards`,
+    pointerEvents: 'none',
+    zIndex: 1000,
+    textShadow: `0 0 10px ${theme.colors.success.main}`,
+    whiteSpace: 'nowrap',
   }),
   hintsSection: css({
     marginTop: theme.spacing(4),
