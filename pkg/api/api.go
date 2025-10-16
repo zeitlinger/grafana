@@ -274,6 +274,11 @@ func (hs *HTTPServer) registerRoutes() {
 			userRoute.Post("/stars/dashboard/uid/:uid", routing.Wrap(hs.starApi.StarDashboardByUID))
 			userRoute.Delete("/stars/dashboard/uid/:uid", routing.Wrap(hs.starApi.UnstarDashboardByUID))
 
+			// Gamification
+			if hs.gamificationApi != nil {
+				userRoute.Get("/gamification/points", routing.Wrap(hs.gamificationApi.GetUserPoints))
+			}
+
 			userRoute.Put("/password", routing.Wrap(hs.ChangeUserPassword))
 			userRoute.Get("/quotas", routing.Wrap(hs.GetUserQuotas))
 			userRoute.Put("/helpflags/:id", routing.Wrap(hs.SetHelpFlag))

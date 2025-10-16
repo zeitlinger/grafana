@@ -29,6 +29,12 @@ const profileRoutes: RouteDescriptor[] = [
       () => import(/* webpackChunkName: "NotificationsPage"*/ 'app/features/notifications/NotificationsPage')
     ),
   },
+  {
+    path: '/profile/gamification',
+    component: SafeDynamicImport(
+      () => import(/* webpackChunkName: "GamificationPage"*/ 'app/features/gamification/GamificationPage')
+    ),
+  },
 ];
 
 export function getProfileRoutes(cfg = config): RouteDescriptor[] {

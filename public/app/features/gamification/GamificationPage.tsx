@@ -1,0 +1,202 @@
+import { css } from '@emotion/css';
+import React, { useEffect, useState } from 'react';
+
+import { GrafanaTheme2, NavModelItem } from '@grafana/data';
+import { Alert, Card, Icon, LoadingPlaceholder, Stack, Text, useStyles2 } from '@grafana/ui';
+import { Page } from 'app/core/components/Page/Page';
+import { getBackendSrv } from 'app/core/services/backend_srv';
+
+interface GamificationPoints {
+  points: number;
+  userId: number;
+  orgId: number;
+}
+
+interface EventHint {
+  eventType: string;
+  title: string;
+  description: string;
+  points: number;
+  icon: string;
+  completed?: boolean;
+}
+
+const EVENT_HINTS: EventHint[] = [
+  {
+    eventType: 'first_bookmark',
+    title: 'Bookmark Your First Dashboard',
+    description: 'Star a dashboard to easily access it later from your favorites',
+    points: 10,
+    icon: 'star',
+  },
+  {
+    eventType: 'create_dashboard',
+    title: 'Create Your First Dashboard',
+    description: 'Build a custom dashboard to visualize your data',
+    points: 100,
+    icon: 'apps',
+  },
+];
+
+export const GamificationPage = () => {
+  const [points, setPoints] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const styles = useStyles2(getStyles);
+
+  const pageNav: NavModelItem = {
+    text: 'Gamification',
+    subTitle: 'Track your progress and earn points',
+    icon: 'star',
+  };
+
+  useEffect(() => {
+    const fetchPoints = async () => {
+      try {
+        const response = await getBackendSrv().get<GamificationPoints>('/api/user/gamification/points');
+        setPoints(response.points);
+      } catch (err) {
+        setError('Failed to load gamification data');
+        console.error('Failed to fetch gamification points:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPoints();
+  }, []);
+
+  if (loading) {
+    return (
+      <Page navId="profile" pageNav={pageNav}>
+        <LoadingPlaceholder text="Loading gamification data..." />
+      </Page>
+    );
+  }
+
+  return (
+    <Page navId="profile" pageNav={pageNav}>
+      <div className={styles.container}>
+        {error && (
+          <Alert title="Error" severity="error">
+            {error}
+          </Alert>
+        )}
+
+        <Card className={styles.scoreCard}>
+          <Card.Heading>Your Current Score</Card.Heading>
+          <Card.Description>
+            <Stack direction="column" alignItems="center" gap={2}>
+              <div className={styles.scoreContainer}>
+                <Icon name="star" size="xxxl" className={styles.starIcon} />
+                <Text variant="h1" className={styles.scoreText}>
+                  {points}
+                </Text>
+              </div>
+              <Text color="secondary">Keep exploring Grafana to earn more points!</Text>
+            </Stack>
+          </Card.Description>
+        </Card>
+
+        <div className={styles.hintsSection}>
+          <Text variant="h4" className={styles.sectionTitle}>
+            How to Increase Your Score
+          </Text>
+          <Text color="secondary" className={styles.sectionSubtitle}>
+            Complete these activities to earn points and level up your Grafana skills
+          </Text>
+
+          <Stack direction="column" gap={2}>
+            {EVENT_HINTS.map((hint) => (
+              <Card key={hint.eventType} className={styles.hintCard}>
+                <Card.Heading>
+                  <Stack gap={2} alignItems="center">
+                    <div className={styles.iconContainer}>
+                      <Icon name={hint.icon as any} size="xl" />
+                    </div>
+                    <div>
+                      <Text variant="h5">{hint.title}</Text>
+                      <Text color="secondary" variant="bodySmall">
+                        +{hint.points} points
+                      </Text>
+                    </div>
+                  </Stack>
+                </Card.Heading>
+                <Card.Description>
+                  <Text color="secondary">{hint.description}</Text>
+                </Card.Description>
+              </Card>
+            ))}
+          </Stack>
+        </div>
+
+        <Alert title="Demo Mode" severity="info" className={styles.demoAlert}>
+          This is a demonstration of the gamification system. Points are awarded automatically when you:
+          <ul>
+            <li>Star a dashboard for the first time</li>
+            <li>Create a new dashboard</li>
+          </ul>
+          More achievements will be added in future updates!
+        </Alert>
+      </div>
+    </Page>
+  );
+};
+
+const getStyles = (theme: GrafanaTheme2) => ({
+  container: css({
+    maxWidth: '900px',
+    margin: '0 auto',
+    padding: theme.spacing(3),
+  }),
+  scoreCard: css({
+    marginBottom: theme.spacing(4),
+    textAlign: 'center',
+  }),
+  scoreContainer: css({
+    position: 'relative',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: theme.spacing(4),
+  }),
+  starIcon: css({
+    color: theme.colors.warning.main,
+    marginRight: theme.spacing(2),
+  }),
+  scoreText: css({
+    fontSize: '4rem',
+    fontWeight: theme.typography.fontWeightBold,
+    color: theme.colors.text.primary,
+  }),
+  hintsSection: css({
+    marginTop: theme.spacing(4),
+  }),
+  sectionTitle: css({
+    marginBottom: theme.spacing(1),
+  }),
+  sectionSubtitle: css({
+    marginBottom: theme.spacing(3),
+  }),
+  hintCard: css({
+    cursor: 'default',
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+    '&:hover': {
+      transform: 'translateY(-2px)',
+      boxShadow: theme.shadows.z2,
+    },
+  }),
+  iconContainer: css({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '48px',
+    height: '48px',
+    borderRadius: theme.shape.radius.circle,
+    backgroundColor: theme.colors.background.secondary,
+    color: theme.colors.primary.main,
+  }),
+  demoAlert: css({
+    marginTop: theme.spacing(4),
+  }),
+});
