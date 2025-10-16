@@ -47,6 +47,7 @@ const GamificationPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [showAnimation, setShowAnimation] = useState(false);
   const [pointsDelta, setPointsDelta] = useState<number>(0);
+  const [isStarFilled, setIsStarFilled] = useState(false);
   const previousPointsRef = useRef<number>(0);
   const styles = useStyles2(getStyles);
 
@@ -66,12 +67,18 @@ const GamificationPage = () => {
         const delta = newPoints - previousPointsRef.current;
         setPointsDelta(delta);
         setShowAnimation(true);
+        setIsStarFilled(true);
 
         // Reset animation after it completes
         setTimeout(() => {
           setShowAnimation(false);
           setPointsDelta(0);
         }, 3000);
+
+        // Reset star to outline after 5 seconds
+        setTimeout(() => {
+          setIsStarFilled(false);
+        }, 5000);
       }
 
       previousPointsRef.current = newPoints;
@@ -117,7 +124,11 @@ const GamificationPage = () => {
           <Card.Description>
             <Stack direction="column" alignItems="center" gap={2}>
               <div className={styles.scoreContainer}>
-                <Icon name="star" size="xxxl" className={`${styles.starIcon} ${showAnimation ? styles.starPulse : ''}`} />
+                <Icon
+                  name={isStarFilled ? "favorite" : "star"}
+                  size="xxxl"
+                  className={`${styles.starIcon} ${showAnimation ? styles.starRotate : ''}`}
+                />
                 <div className={`${styles.scoreText} ${showAnimation ? styles.scorePulse : ''}`}>
                   <Text variant="h1">{points}</Text>
                 </div>
@@ -175,6 +186,18 @@ const GamificationPage = () => {
   );
 };
 
+const rotate = keyframes`
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.2);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+`;
+
 const pulse = keyframes`
   0% {
     transform: scale(1);
@@ -224,8 +247,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     marginRight: theme.spacing(2),
     transition: 'transform 0.3s ease',
   }),
-  starPulse: css({
-    animation: `${pulse} 0.8s ease-in-out`,
+  starRotate: css({
+    animation: `${rotate} 1s ease-in-out`,
   }),
   scoreText: css({
     fontSize: '4rem',

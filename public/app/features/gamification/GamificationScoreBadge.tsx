@@ -20,6 +20,7 @@ export const GamificationScoreBadge = () => {
   const [loading, setLoading] = useState(true);
   const [showAnimation, setShowAnimation] = useState(false);
   const [pointsDelta, setPointsDelta] = useState<number>(0);
+  const [isStarFilled, setIsStarFilled] = useState(false);
   const previousPointsRef = useRef<number>(0);
   const styles = useStyles2(getStyles);
 
@@ -33,12 +34,18 @@ export const GamificationScoreBadge = () => {
         const delta = newPoints - previousPointsRef.current;
         setPointsDelta(delta);
         setShowAnimation(true);
+        setIsStarFilled(true);
 
         // Reset animation after it completes
         setTimeout(() => {
           setShowAnimation(false);
           setPointsDelta(0);
         }, 2000);
+
+        // Reset star to outline after 5 seconds
+        setTimeout(() => {
+          setIsStarFilled(false);
+        }, 5000);
       }
 
       previousPointsRef.current = newPoints;
@@ -69,7 +76,11 @@ export const GamificationScoreBadge = () => {
     <Tooltip content={t('gamification.score-badge.tooltip', 'Your gamification score - click to learn how to earn more points')}>
       <a href="/profile/gamification" className={styles.container}>
         <Stack gap={1} alignItems="center">
-          <Icon name="star" size="lg" className={`${styles.icon} ${showAnimation ? styles.starPulse : ''}`} />
+          <Icon
+            name={isStarFilled ? 'favorite' : 'star'}
+            size="lg"
+            className={`${styles.icon} ${showAnimation ? styles.starRotate : ''}`}
+          />
           <Badge text={points.toString()} color="blue" className={`${styles.badge} ${showAnimation ? styles.badgePulse : ''}`} />
           {showAnimation && pointsDelta > 0 && (
             <div className={styles.pointsPopup}>+{pointsDelta}</div>
@@ -79,6 +90,18 @@ export const GamificationScoreBadge = () => {
     </Tooltip>
   );
 };
+
+const rotate = keyframes`
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.3);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+`;
 
 const pulse = keyframes`
   0% {
@@ -120,8 +143,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
     color: theme.colors.warning.main,
     transition: 'transform 0.3s ease',
   }),
-  starPulse: css({
-    animation: `${pulse} 0.6s ease-in-out`,
+  starRotate: css({
+    animation: `${rotate} 1s ease-in-out`,
   }),
   badge: css({
     fontSize: theme.typography.bodySmall.fontSize,
