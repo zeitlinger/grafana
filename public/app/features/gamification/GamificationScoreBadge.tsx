@@ -141,10 +141,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
   }),
   icon: css({
     color: theme.colors.warning.main,
-    transition: 'transform 0.3s ease',
   }),
   starRotate: css({
-    animation: `${rotate} 1s ease-in-out`,
+    animation: `${rotate} 1s ease-in-out !important`,
   }),
   badge: css({
     fontSize: theme.typography.bodySmall.fontSize,

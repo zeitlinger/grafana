@@ -245,10 +245,9 @@ const getStyles = (theme: GrafanaTheme2) => ({
   starIcon: css({
     color: theme.colors.warning.main,
     marginRight: theme.spacing(2),
-    transition: 'transform 0.3s ease',
   }),
   starRotate: css({
-    animation: `${rotate} 1s ease-in-out`,
+    animation: `${rotate} 1s ease-in-out !important`,
   }),
   scoreText: css({
     fontSize: '4rem',
