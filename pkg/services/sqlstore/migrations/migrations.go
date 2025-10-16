@@ -149,10 +149,4 @@ func (oss *OSSMigrations) AddMigration(mg *Migrator) {
 	ualert.AddAlertRuleKeepFiringFor(mg)
 
 	ualert.AddAlertRuleMissingSeriesEvalsToResolve(mg)
-
-	accesscontrol.AddDatasourceDrilldownRemovalMigration(mg)
-
-	ualert.DropTitleUniqueIndexMigration(mg)
-
-	ualert.AddStateFiredAtColumn(mg)
 }

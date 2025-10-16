@@ -46,6 +46,7 @@ import (
 	dashboardsearch "github.com/grafana/grafana/pkg/services/dashboards/service/search"
 	"github.com/grafana/grafana/pkg/services/featuremgmt"
 	"github.com/grafana/grafana/pkg/services/folder"
+	"github.com/grafana/grafana/pkg/services/gamification"
 	"github.com/grafana/grafana/pkg/services/org"
 	"github.com/grafana/grafana/pkg/services/publicdashboards"
 	"github.com/grafana/grafana/pkg/services/quota"
@@ -96,6 +97,7 @@ type DashboardServiceImpl struct {
 	serverLockService      *serverlock.ServerLockService
 	kvstore                kvstore.KVStore
 	dual                   dualwrite.Service
+	gamificationService    gamification.Service
 
 	dashboardPermissionsReady chan struct{}
 }
@@ -385,6 +387,7 @@ func ProvideDashboardServiceImpl(
 	serverLockService *serverlock.ServerLockService,
 	kvstore kvstore.KVStore,
 	k8sClient dashboardclient.K8sHandlerWithFallback,
+	gamificationService gamification.Service,
 ) (*DashboardServiceImpl, error) {
 	dashSvc := &DashboardServiceImpl{
 		cfg:                       cfg,
@@ -403,6 +406,7 @@ func ProvideDashboardServiceImpl(
 		serverLockService:         serverLockService,
 		kvstore:                   kvstore,
 		dual:                      dual,
+		gamificationService:       gamificationService,
 	}
 
 	defaultLimits, err := readQuotaConfig(cfg)
